@@ -1,0 +1,14 @@
+[project]
+name = "agent-pipeline-assignment"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 130
+
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+# BLE001 (blind except) is intentionally not enabled: token_utils.py uses a
+# deliberate broad except as a fallback when tiktoken isn't installed, so the
+# repo still runs in minimal environments.

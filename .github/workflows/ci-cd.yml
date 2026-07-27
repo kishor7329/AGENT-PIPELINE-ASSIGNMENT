@@ -1,0 +1,77 @@
+name: CI/CD
+
+# Run lint+tests on every push and PR (any branch).
+# Only deploy to staging when a merge lands on main.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (ruff)
+        run: ruff check src/ tests/
+
+      - name: Run tests (pytest)
+        run: python -m pytest tests/ -v
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Deploy to staging
+        env:
+          # Secrets are pulled from GitHub's encrypted "staging" environment
+          # secrets store -- never hardcoded, never printed, never committed.
+          # See docs/PART3_CICD.md for the full secrets-handling explanation.
+          STAGING_API_KEY: ${{ secrets.STAGING_API_KEY }}
+          STAGING_DEPLOY_URL: ${{ secrets.STAGING_DEPLOY_URL }}
+        run: |
+          echo "Deploying to staging environment..."
+          # Real deploy command would go here, e.g.:
+          #   ./scripts/deploy.sh --env staging --key "$STAGING_API_KEY"
+          echo "Deploy complete (placeholder -- wire up real deploy command here)."
+
+      - name: Post-deploy smoke test
+        env:
+          STAGING_DEPLOY_URL: ${{ secrets.STAGING_DEPLOY_URL }}
+        run: |
+          echo "Running smoke test against staging..."
+          # Real smoke test would go here, e.g.:
+          #   curl -sf "$STAGING_DEPLOY_URL/health" || exit 1
+          echo "Smoke test placeholder complete."
